@@ -51,7 +51,9 @@ public final class SharedBodyClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.TimerSync.TYPE, (payload, ctx) -> ClientState.applyTimer(payload.epoch(), payload.shuffleSecondsLeft()));
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.BodyStatus.TYPE, (payload, ctx) -> ClientState.applyStatus(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Payloads.SkinSync.TYPE, (payload, ctx) -> BodySkins.accept(payload.entityId(), payload.png()));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			BodySkins.clear();
 			ClientState.reset();
 			syncedEpoch = -1;
 		});

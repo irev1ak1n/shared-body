@@ -3,6 +3,7 @@
 	"package": "dev.sharedbody.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"AbstractClientPlayerMixin",
 		"MouseHandlerMixin",
 		"SpectatorGuiMixin"
 	],

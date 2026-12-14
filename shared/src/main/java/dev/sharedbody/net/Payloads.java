@@ -178,6 +178,16 @@ public final class Payloads {
 		@Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 	}
 
+	/** Server to client: the composed skin of the shared body, as a PNG. */
+	public record SkinSync(int entityId, byte[] png) implements CustomPacketPayload {
+		public static final Type<SkinSync> TYPE = typeOf("skin_sync");
+		public static final StreamCodec<FriendlyByteBuf, SkinSync> CODEC = CustomPacketPayload.codec(SkinSync::write, SkinSync::new);
+
+		SkinSync(FriendlyByteBuf b) { this(b.readVarInt(), b.readByteArray(65536)); }
+		void write(FriendlyByteBuf b) { b.writeVarInt(entityId).writeByteArray(png); }
+		@Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+	}
+
 	public static void register() {
 		Compat.registerC2S(MoveInput.TYPE, MoveInput.CODEC);
 		Compat.registerC2S(JumpCrouchInput.TYPE, JumpCrouchInput.CODEC);
@@ -188,6 +198,7 @@ public final class Payloads {
 		Compat.registerS2C(SessionSync.TYPE, SessionSync.CODEC);
 		Compat.registerS2C(TimerSync.TYPE, TimerSync.CODEC);
 		Compat.registerS2C(BodyStatus.TYPE, BodyStatus.CODEC);
+		Compat.registerS2C(SkinSync.TYPE, SkinSync.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(MoveInput.TYPE, (p, ctx) -> SessionManager.onInput(ctx.player(), p));
 		ServerPlayNetworking.registerGlobalReceiver(JumpCrouchInput.TYPE, (p, ctx) -> SessionManager.onInput(ctx.player(), p));

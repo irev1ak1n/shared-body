@@ -204,6 +204,9 @@ public final class SessionManager {
 	}
 
 	public static void onJoin(MinecraftServer server, ServerPlayer p) {
+		for (BodySession s : RUNNING.values()) {
+			s.sendSkin(p);
+		}
 		SessionModel s = REGISTRY.reconnect(p.getUUID());
 		if (s != null) {
 			BodySession running = RUNNING.get(s.id());

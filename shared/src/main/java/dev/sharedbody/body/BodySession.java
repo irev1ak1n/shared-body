@@ -109,9 +109,49 @@ public final class BodySession {
 		}
 		lastStatus = null;
 		syncAll();
+		updateSkin();
 		if (notify) {
 			for (ViewerLink link : links.values()) {
 				announce(link.viewer);
+			}
+		}
+	}
+
+	private byte[] skinPng;
+	private int skinRequest;
+
+	/** Builds the combined skin in the background and sends it when ready. */
+	void updateSkin() {
+		Assignment assignment = model.assignment();
+		if (assignment == null) {
+			return;
+		}
+		List<SkinService.Input> inputs = new ArrayList<>();
+		for (UUID id : model.participants()) {
+			ServerPlayer p = server.getPlayerList().getPlayer(id);
+			if (p != null) {
+				inputs.add(new SkinService.Input(id, Profiles.skinUrl(p.getGameProfile()), Profiles.isSlim(p.getGameProfile())));
+			}
+		}
+		int request = ++skinRequest;
+		SkinService.compose(assignment, inputs).thenAccept(png -> server.execute(() -> {
+			if (request == skinRequest) {
+				skinPng = png;
+				sendSkin(null);
+			}
+		}));
+	}
+
+	/** Sends the current skin to one player, or to everyone with the mod when null. */
+	void sendSkin(ServerPlayer only) {
+		if (skinPng == null || body == null) {
+			return;
+		}
+		Payloads.SkinSync payload = new Payloads.SkinSync(body.getId(), skinPng);
+		List<ServerPlayer> targets = only != null ? List.of(only) : server.getPlayerList().getPlayers();
+		for (ServerPlayer p : targets) {
+			if (p != body && ServerPlayNetworking.canSend(p, Payloads.SkinSync.TYPE)) {
+				ServerPlayNetworking.send(p, payload);
 			}
 		}
 	}

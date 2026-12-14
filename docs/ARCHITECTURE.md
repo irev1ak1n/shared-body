@@ -46,17 +46,40 @@ Options considered:
 - M4 shuffle, HUD, persistence
 - M5 skins, config UI, remaining compatibility
 
-## Status (M1 and M2 complete)
+## Status
 
-Proof of concept validated on **1.21.11** and **26.3**:
+All roadmap items are implemented on **1.21.11** and **26.3**.
 
-- Body: connectionless `ServerPlayer` (`BodyPlayer` + `FakeConnection`), movement computed server-side from input state in `applyInput()`. Mobs attack it like a normal player (a slime hit it in a 26.3 test world).
-- Viewers: spectators with `setCamera(body)`; position, chunks and rotation come from vanilla. Viewers are restored (game mode, location) on stop or disconnect.
-- Ownership: `InputGate` rejects non-owners, stale epochs and stale sequence numbers; verified server-side.
-- Evidence:
-  - `SelfTest` (`-Dsharedbody.selftest=true`) runs 25 checks on a real dedicated server for both versions; viewers there use fake connections but go through the same `SessionManager` entry points as network packets.
-  - Real-client run (`-Dsharedbody.realtest=true` server, `-Dsharedbody.autowalk=true -Dsharedbody.autoconnect=host:port` client) on both versions: a real client joined, received ownership, drove the body about 72 blocks, stayed camera-locked, and a second player's look input turned the body.
-- Not yet verified: real mouse capture through `MouseHandlerMixin` (it applies on both versions, but only server-side look input was exercised), real keyboard keybinds (auto-walk bypasses `KeyMapping`), HUD, and everything beyond movement and look.
+- Body: connectionless `ServerPlayer` (`BodyPlayer` + `FakeConnection`). Movement, jump, sneak, sprint come from an input state; `ActionPack` turns held attack/use into vanilla calls (entity attack, multi-tick mining through `ServerPlayerGameMode`, block placing, item use, eating).
+- Inventory: each participant's `Player.inventory` and `inventoryMenu` are swapped for the body's (`ViewerLink`). Vanilla validates every click. Participants' real inventories are what `Player.save` writes, so a crash cannot duplicate items.
+- Containers the body opens are redirected to the Crafting / Inventory owner (`ServerPlayerMixin`); container packets from anyone else are dropped (`PacketListenerMixin`).
+- Sessions: `SessionModel` / `SessionRegistry` (pure Java) hold lobby, invites, running state, ownership epochs, shuffle timer and the reconnect window. `BodySession` applies them to the world.
+- Death: `PlayerListMixin` keeps the respawned body a `BodyPlayer`; viewers rebind.
+- Dimensions: viewers are teleported with the body each tick when they differ.
+- Skins: `SkinComposer` (pure Java) builds a classic 64x64 skin from each region's owner (head = Looking, torso = Crafting/Inventory, right arm = Attack/Break, left arm = Place/Interact, legs = Movement and Jump/Crouch), widens slim arms, upgrades legacy skins, falls back to a colour per player. The server downloads skins only from `*.minecraft.net` and sends a PNG; the client registers a dynamic texture and `AbstractClientPlayerMixin` applies it to the body.
+- Crash cleanup: linked players carry the tag `sharedbody_viewer`; on the next login they are returned to survival.
+
+### Evidence
+
+- `./gradlew :core:test`: 24 unit tests (distribution for 2-7 players over many shuffles, no repeat ownership, session lifecycle, leave/reconnect, timer, input gate, skin composition).
+- `SelfTest` (`-Dsharedbody.selftest=true`, dev only) runs 95 checks on a real dedicated server on both versions, all passing: lifecycle and permissions, every category with owner and non-owner input, stale epoch rejection, mining, placing, attacking, eating, hotbar actions, inventory clicks through the aliased menu, shuffle with held inputs, timer, disconnect and reconnect, death and respawn, nether travel, leave, two concurrent sessions, item conservation on stop, seven players and an eighth refused.
+- Real-client run on 1.21.11: a genuine client joined, received the session, owned Movement, Attack/Break and Place/Interact, and drove the body 100+ blocks with no errors in the client log.
+
+### Not verified
+
+- Visual correctness of the HUD, the composed skin and the first-person view (no screenshots were inspected).
+- Real keyboard and mouse input beyond movement through `KeyMapping` (key reading is written against `Options` mappings; only autowalk was exercised on a real client).
+- A real 26.3 client run (26.3 was verified with the dedicated-server test and compilation of the client).
+- Vehicles, elytra, villager trading, enchanting, brewing and the Ender Dragon were not exercised in tests.
+
+## Limitations
+
+- The mod is required on the server; vanilla clients can join but get no HUD, no body status and no combined skin.
+- Spectator view means no own-hand animation or first-person arm; the body's hotbar is drawn by the mod's HUD.
+- Per-tick server cost of one extra `ServerPlayer` per session; skin downloads run off-thread and are cached.
+- Restarting the server ends all sessions. Items inside the body are lost if the server crashes (they are not saved to disk).
+- Hotbar hold-to-use items rely on the body being the one player for vanilla `isUsingItem` rules; changing the selected slot while eating cancels it as in vanilla.
+- Other mods that replace `Player.inventory` or the spectator camera may conflict.
 
 ## Version differences found so far
 

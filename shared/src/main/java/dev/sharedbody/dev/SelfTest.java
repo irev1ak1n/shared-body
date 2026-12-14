@@ -242,8 +242,8 @@ public final class SelfTest {
 			float yaw = body().getYRot();
 			send(nonOwnerOf(Category.LOOKING), (e, s) -> new Payloads.LookInput(e, s, 400f, 100f));
 			check(Math.abs(body().getYRot() - yaw) < 0.01, "non-owner look ignored");
-			sendOwner(Category.LOOKING, (e, s) -> new Payloads.LookInput(e, s, 400f, 100f));
-			check(Math.abs(body().getYRot() - yaw - 60f) < 0.5, "owner turned the body 60 degrees (" + yaw + " -> " + body().getYRot() + ")");
+			sendOwner(Category.LOOKING, (e, s) -> new Payloads.LookInput(e, s, 300f, 100f));
+			check(Math.abs(body().getYRot() - yaw - 45f) < 0.5, "owner turned the body 45 degrees (" + yaw + " -> " + body().getYRot() + ")");
 			check(Math.abs(body().getXRot() - 15f) < 0.5, "owner pitched the body 15 degrees");
 			faceSouthLevel();
 		});
@@ -333,6 +333,7 @@ public final class SelfTest {
 
 		step("attack: owner hits the cow", 10, () -> {
 			faceSouthLevel();
+			body().setXRot(25f);
 			sendOwner(Category.ATTACK_BREAK, (e, s) -> new Payloads.AttackInput(e, s, true));
 		});
 
@@ -340,10 +341,13 @@ public final class SelfTest {
 			sendOwner(Category.ATTACK_BREAK, (e, s) -> new Payloads.AttackInput(e, s, false));
 			BlockPos f = body().blockPosition();
 			boolean hurt = false;
+			StringBuilder seen = new StringBuilder();
 			for (LivingEntity e : server.overworld().getEntitiesOfClass(LivingEntity.class, new AABB(f).inflate(4), x -> !(x instanceof Player))) {
 				hurt |= e.getHealth() < e.getMaxHealth();
+				seen.append(e.getType()).append('@').append(e.getX()).append(',').append(e.getY()).append(',').append(e.getZ()).append(' ');
 			}
-			check(hurt, "owner's attack hurt the cow (hit " + dev.sharedbody.body.BodyPicker.pick(body()) + ")");
+			seen.append("body@").append(body().getX()).append(',').append(body().getY()).append(',').append(body().getZ()).append(" yaw").append(body().getYRot());
+			check(hurt, "owner's attack hurt the cow (" + seen + ")");
 			command("kill @e[type=!player,distance=..20]");
 		});
 

@@ -17,14 +17,15 @@ public final class SharedBodyMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Payloads.register();
-		dev.sharedbody.dev.SelfTest.install();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			SharedBodyCommand.register(dispatcher));
 
 		ServerTickEvents.END_SERVER_TICK.register(SessionManager::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-			SessionManager.onDisconnect(handler.getPlayer()));
+			SessionManager.onDisconnect(server, handler.getPlayer()));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+			SessionManager.onJoin(server, handler.getPlayer()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(SessionManager::shutdown);
 	}
 }

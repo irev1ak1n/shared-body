@@ -208,6 +208,12 @@ public final class SessionManager {
 			s.sendSkin(p);
 		}
 		SessionModel s = REGISTRY.reconnect(p.getUUID());
+		if (s == null && dev.sharedbody.compat.Compat.hasTag(p, ViewerLink.TAG) && ViewerLink.of(p) == null) {
+			p.removeTag(ViewerLink.TAG);
+			p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			p.setCamera(p);
+			SharedBodyMod.LOGGER.info("Released {} from a shared body session that did not survive a restart", p.getGameProfile().name());
+		}
 		if (s != null) {
 			BodySession running = RUNNING.get(s.id());
 			if (running != null) {

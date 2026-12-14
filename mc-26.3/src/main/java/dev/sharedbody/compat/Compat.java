@@ -68,4 +68,8 @@ public final class Compat {
 	public static void quickMove(net.minecraft.world.inventory.AbstractContainerMenu menu, int slot, net.minecraft.world.entity.player.Player player) {
 		menu.clicked(slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
 	}
+
+	public static boolean hasTag(net.minecraft.world.entity.Entity entity, String tag) {
+		return entity.entityTags().contains(tag);
+	}
 }

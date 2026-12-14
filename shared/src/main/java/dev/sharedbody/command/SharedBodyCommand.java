@@ -71,7 +71,7 @@ public final class SharedBodyCommand {
 		if (SessionManager.modelOf(p) != null) {
 			return fail(ctx, "You are already in a session. Use /sharedbody leave first");
 		}
-		SessionModel s = SessionManager.create(p, name, new SessionConfig());
+		SessionModel s = SessionManager.create(p, name, dev.sharedbody.ServerConfig.get().newSession());
 		return ok(ctx, "Created session '" + s.name() + "'. Invite players with /sharedbody invite <player>, then /sharedbody start");
 	}
 

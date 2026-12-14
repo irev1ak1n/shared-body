@@ -20,6 +20,9 @@ import net.minecraft.world.level.Level;
  * kept untouched and is what gets saved to disk and handed back afterwards.
  */
 public final class ViewerLink {
+	/** Saved with the player, so a crash while linked can be cleaned up on the next login. */
+	public static final String TAG = "sharedbody_viewer";
+
 	private static final Map<UUID, ViewerLink> LINKS = new ConcurrentHashMap<>();
 
 	public final ServerPlayer viewer;
@@ -51,6 +54,7 @@ public final class ViewerLink {
 	static ViewerLink attach(ServerPlayer viewer, BodyPlayer body) {
 		ViewerLink link = new ViewerLink(viewer);
 		LINKS.put(viewer.getUUID(), link);
+		viewer.addTag(TAG);
 		viewer.closeContainer();
 		link.bindInventory(body);
 		viewer.setGameMode(GameType.SPECTATOR);
@@ -68,6 +72,7 @@ public final class ViewerLink {
 	void detach() {
 		viewer.closeContainer();
 		LINKS.remove(viewer.getUUID());
+		viewer.removeTag(TAG);
 		setInventory(originalInventory, originalMenu);
 		viewer.setCamera(viewer);
 		viewer.setGameMode(originalGameType);

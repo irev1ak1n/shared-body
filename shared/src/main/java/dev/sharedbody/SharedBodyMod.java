@@ -16,6 +16,7 @@ public final class SharedBodyMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ServerConfig.load();
 		Payloads.register();
 		dev.sharedbody.dev.SelfTest.install();
 

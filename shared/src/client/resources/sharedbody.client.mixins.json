@@ -3,7 +3,8 @@
 	"package": "dev.sharedbody.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"MouseHandlerMixin"
+		"MouseHandlerMixin",
+		"SpectatorGuiMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

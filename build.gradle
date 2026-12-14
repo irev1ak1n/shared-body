@@ -1,0 +1,5 @@
+// Root project only aggregates; each module configures itself.
+allprojects {
+	version = rootProject.mod_version
+	group = rootProject.maven_group
+}

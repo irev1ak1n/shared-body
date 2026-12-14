@@ -1,0 +1,30 @@
+package dev.sharedbody;
+
+import dev.sharedbody.body.SessionManager;
+import dev.sharedbody.command.SharedBodyCommand;
+import dev.sharedbody.net.Payloads;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class SharedBodyMod implements ModInitializer {
+	public static final String MOD_ID = "sharedbody";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	@Override
+	public void onInitialize() {
+		Payloads.register();
+		dev.sharedbody.dev.SelfTest.install();
+
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+			SharedBodyCommand.register(dispatcher));
+
+		ServerTickEvents.END_SERVER_TICK.register(SessionManager::tick);
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+			SessionManager.onDisconnect(handler.getPlayer()));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(SessionManager::shutdown);
+	}
+}

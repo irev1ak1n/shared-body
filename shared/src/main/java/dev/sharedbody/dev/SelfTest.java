@@ -62,7 +62,48 @@ public final class SelfTest {
 	private SelfTest() {
 	}
 
+	private static int realTicks = -1;
+	private static ServerPlayer realPlayer, realPartner;
+
+	/** Real-client mode: when a genuine client joins, start a session with a fake partner. */
+	private static void installReal() {
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, srv) -> {
+			if (realTicks >= 0 || handler.getPlayer().connection == null || players.containsValue(handler.getPlayer())) {
+				return;
+			}
+			server = srv;
+			realPlayer = handler.getPlayer();
+			realTicks = 0;
+			SharedBodyMod.LOGGER.info("[realtest] player {} joined", realPlayer.getGameProfile().name());
+		});
+		ServerTickEvents.END_SERVER_TICK.register(srv -> {
+			if (realTicks < 0) {
+				return;
+			}
+			realTicks++;
+			if (realTicks == 40) {
+				spawnX = (int) realPlayer.getX();
+				spawnZ = (int) realPlayer.getZ();
+				groundY = (int) realPlayer.getY();
+				realPartner = fake("Partner");
+				SessionManager.create(realPlayer, "real", new SessionConfig());
+				SessionManager.invite(realPlayer, realPartner);
+				SessionManager.join(server, realPartner, "real");
+				SharedBodyMod.LOGGER.info("[realtest] start -> {}", SessionManager.start(server, realPlayer, false));
+				session = SessionManager.runningOf(realPlayer);
+				SharedBodyMod.LOGGER.info("[realtest] real player owns: {}", session.model().assignment().categoriesOf(realPlayer.getUUID()));
+			}
+			if (realTicks > 40 && realTicks % 100 == 0 && session != null) {
+				SharedBodyMod.LOGGER.info("[realtest] tick {} body at {} {} {} yaw {}", realTicks, session.body().getX(), session.body().getY(), session.body().getZ(), session.body().getYRot());
+			}
+		});
+	}
+
 	public static void install() {
+		if (Boolean.getBoolean("sharedbody.realtest")) {
+			installReal();
+			return;
+		}
 		if (!Boolean.getBoolean("sharedbody.selftest")) {
 			return;
 		}

@@ -1,0 +1,34 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base.archivesName = 'shared-body-mc26.3'
+
+dependencies {
+	minecraft "com.mojang:minecraft:${mc_26_3_version}"
+	implementation "net.fabricmc:fabric-loader:${loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${mc_26_3_fabric_api}"
+}
+
+apply from: rootProject.file('gradle/mc-module.gradle')
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+loom {
+	runs {
+		client {
+			runDir "run-client"
+			if (project.hasProperty('quickPlay')) {
+				programArg "--quickPlayMultiplayer"
+				programArg project.property('quickPlay')
+			}
+		}
+	}
+}

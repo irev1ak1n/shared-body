@@ -1,0 +1,33 @@
+// Common wiring for each Minecraft-version module: shares sources from :core and /shared.
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"sharedbody" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+sourceSets {
+	main {
+		java.srcDirs += [rootProject.file('core/src/main/java'), rootProject.file('shared/src/main/java')]
+		resources.srcDirs += [rootProject.file('shared/src/main/resources')]
+	}
+	client {
+		java.srcDirs += [rootProject.file('shared/src/client/java')]
+		resources.srcDirs += [rootProject.file('shared/src/client/resources')]
+	}
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+java {
+	withSourcesJar()
+}

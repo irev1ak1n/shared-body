@@ -10,11 +10,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Works out what the body is looking at, using the server's own view of it. */
-final class BodyPicker {
+public final class BodyPicker {
 	private BodyPicker() {
 	}
 
-	static HitResult pick(BodyPlayer body) {
+	public static HitResult pick(BodyPlayer body) {
 		Vec3 eye = body.getEyePosition();
 		Vec3 look = body.getViewVector(1.0f);
 		double blockRange = body.blockInteractionRange();

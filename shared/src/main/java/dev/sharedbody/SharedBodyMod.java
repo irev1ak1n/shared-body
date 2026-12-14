@@ -17,6 +17,7 @@ public final class SharedBodyMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Payloads.register();
+		dev.sharedbody.dev.SelfTest.install();
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			SharedBodyCommand.register(dispatcher));

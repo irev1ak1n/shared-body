@@ -63,4 +63,9 @@ public final class Compat {
 	public static void dropItem(ServerPlayer player, ItemStack stack) {
 		player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
 	}
+
+	/** Shift-clicks a menu slot, as a player would. Used by tests. */
+	public static void quickMove(net.minecraft.world.inventory.AbstractContainerMenu menu, int slot, net.minecraft.world.entity.player.Player player) {
+		menu.clicked(slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+	}
 }

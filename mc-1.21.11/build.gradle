@@ -1,0 +1,35 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base.archivesName = 'shared-body-mc1.21.11'
+
+dependencies {
+	minecraft "com.mojang:minecraft:${mc_1_21_11_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${mc_1_21_11_fabric_api}"
+}
+
+apply from: rootProject.file('gradle/mc-module.gradle')
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+loom {
+	runs {
+		client {
+			runDir "run-client"
+			if (project.hasProperty('quickPlay')) {
+				programArg "--quickPlayMultiplayer"
+				programArg project.property('quickPlay')
+			}
+		}
+	}
+}

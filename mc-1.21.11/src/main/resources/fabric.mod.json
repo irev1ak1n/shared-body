@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "sharedbody",
+	"version": "${version}",
+	"name": "SharedBody",
+	"description": "Several players, one body. Control categories are split between participants.",
+	"authors": ["SharedBody contributors"],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["dev.sharedbody.SharedBodyMod"],
+		"client": ["dev.sharedbody.client.SharedBodyClient"]
+	},
+	"mixins": [
+		"sharedbody.mixins.json",
+		{ "config": "sharedbody.client.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

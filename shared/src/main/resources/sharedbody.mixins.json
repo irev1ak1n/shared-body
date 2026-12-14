@@ -3,7 +3,13 @@
 	"package": "dev.sharedbody.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"ConnectionAccessor"
+		"ConnectionAccessor",
+		"PlayerAccessor",
+		"ServerPlayerInvoker",
+		"PlayerMixin",
+		"ServerPlayerMixin",
+		"PacketListenerMixin",
+		"PlayerListMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -498,6 +498,8 @@ public final class SelfTest {
 			SharedBodyMod.LOGGER.info("[selftest] container test body at {} {} {} ground {}", body().getX(), body().getY(), body().getZ(), server.overworld().getBlockState(body().blockPosition().below()));
 			body().getInventory().setSelectedSlot(8);
 			BlockPos f = body().blockPosition();
+			command("fill " + (f.getX() - 2) + " " + f.getY() + " " + (f.getZ() - 1) + " " + (f.getX() + 2) + " " + (f.getY() + 3) + " " + (f.getZ() + 4) + " air");
+			command("kill @e[type=!player,distance=..20]");
 			command("setblock " + f.getX() + " " + (f.getY() + 1) + " " + (f.getZ() + 2) + " chest");
 			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, true));
 		});
@@ -505,7 +507,7 @@ public final class SelfTest {
 		step("containers: check chest menu", 3, () -> {
 			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, false));
 			ServerPlayer inv = ownerOf(Category.CRAFTING_INVENTORY);
-			check(inv.containerMenu != inv.inventoryMenu, "the chest opened for the Crafting / Inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ", hit " + dev.sharedbody.body.BodyPicker.pick(body()) + ", owner match " + (SessionManager.inventoryOwnerOf(body()) == inv) + ", samePlayer " + (ownerOf(Category.PLACE_INTERACT) == inv) + ", using " + body().isUsingItem() + ", crouch " + body().isCrouching() + ", useHeld " + body().actionsHeld() + ", viewerMenus " + players.values().stream().map(v -> v.getGameProfile().name() + ":" + v.containerMenu.getClass().getSimpleName()).toList() + ", block " + server.overworld().getBlockState(body().blockPosition().offset(0, 1, 2)) + ", main " + body().getMainHandItem() + ", sel " + body().getInventory().getSelectedSlot() + ")");
+			check(inv.containerMenu != inv.inventoryMenu, "the chest opened for the Crafting / Inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ", hit " + dev.sharedbody.body.BodyPicker.pick(body()).getType() + "@" + dev.sharedbody.body.BodyPicker.pick(body()).getLocation() + " body " + body().position() + ", owner match " + (SessionManager.inventoryOwnerOf(body()) == inv) + ", samePlayer " + (ownerOf(Category.PLACE_INTERACT) == inv) + ", using " + body().isUsingItem() + ", crouch " + body().isCrouching() + ", useHeld " + body().actionsHeld() + ", viewerMenus " + players.values().stream().map(v -> v.getGameProfile().name() + ":" + v.containerMenu.getClass().getSimpleName()).toList() + ", block " + server.overworld().getBlockState(body().blockPosition().offset(0, 1, 2)) + ", main " + body().getMainHandItem() + ", sel " + body().getInventory().getSelectedSlot() + ")");
 			ServerPlayer other = nonOwnerOf(Category.CRAFTING_INVENTORY);
 			check(other.containerMenu == other.inventoryMenu, "other participants saw no screen");
 			check(body().containerMenu == body().inventoryMenu, "the body itself holds no screen");

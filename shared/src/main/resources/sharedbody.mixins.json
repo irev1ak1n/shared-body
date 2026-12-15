@@ -9,7 +9,8 @@
 		"PlayerMixin",
 		"ServerPlayerMixin",
 		"PacketListenerMixin",
-		"PlayerListMixin"
+		"PlayerListMixin",
+		"AbstractVillagerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

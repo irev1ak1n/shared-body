@@ -109,6 +109,8 @@ public final class BodyPlayer extends ServerPlayer {
 		}
 		super.tick();
 		doTick();
+		// No client sends position packets, so keep the chunk map aware of where the body is.
+		((ServerLevel) level()).getChunkSource().move(this);
 	}
 
 	private boolean lastSneakHandled;

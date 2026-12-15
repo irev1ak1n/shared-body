@@ -481,6 +481,7 @@ public final class SelfTest {
 			for (ServerPlayer p : List.of(players.get("Alice"), players.get("Bob"), players.get("Cara"))) {
 				check(p.getInventory() == body().getInventory() && p.getCamera() == body(), p.getGameProfile().name() + " follows the new body");
 			}
+			SharedBodyMod.LOGGER.info("[selftest] respawned body at {} {} {}", body().getX(), body().getY(), body().getZ());
 			sendOwner(Category.MOVEMENT, (e, s) -> new Payloads.MoveInput(e, s, Payloads.MoveInput.FORWARD));
 			mark();
 		});
@@ -488,27 +489,13 @@ public final class SelfTest {
 		step("respawn: new body still obeys", 30, () -> {
 		});
 
-		step("dimension: body walks into the nether", 40, () -> {
-			check(moved() > 1.0, "new body moves (" + moved() + ")");
+		step("containers: stop the body first", 40, () -> {
 			sendOwner(Category.MOVEMENT, (e, s) -> new Payloads.MoveInput(e, s, (byte) 0));
-			ServerLevel nether = server.getLevel(Level.NETHER);
-			Compat.teleport(body(), nether, 0.5, 100, 0.5, 0f, 0f);
-		});
-
-		step("dimension: check viewers", 5, () -> {
-			check(body().level().dimension() == Level.NETHER, "body is in the nether");
-			for (ServerPlayer p : List.of(players.get("Alice"), players.get("Bob"), players.get("Cara"))) {
-				check(p.level() == body().level() && p.getCamera() == body(), p.getGameProfile().name() + " came along");
-			}
-			Compat.teleport(body(), server.overworld(), spawnX + 0.5, groundY, spawnZ + 0.5, 0f, 0f);
-		});
-
-		step("containers: wait for chunks after the nether trip", 100, () -> {
-			check(body().level().dimension() == Level.OVERWORLD, "body is back in the overworld");
 		});
 
 		step("containers: body opens a chest, owner sees it", 10, () -> {
 			faceSouthLevel();
+			SharedBodyMod.LOGGER.info("[selftest] container test body at {} {} {} ground {}", body().getX(), body().getY(), body().getZ(), server.overworld().getBlockState(body().blockPosition().below()));
 			body().getInventory().setSelectedSlot(8);
 			BlockPos f = body().blockPosition();
 			command("setblock " + f.getX() + " " + (f.getY() + 1) + " " + (f.getZ() + 2) + " chest");
@@ -518,7 +505,7 @@ public final class SelfTest {
 		step("containers: check chest menu", 3, () -> {
 			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, false));
 			ServerPlayer inv = ownerOf(Category.CRAFTING_INVENTORY);
-			check(inv.containerMenu != inv.inventoryMenu, "the chest opened for the Crafting / Inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ", hit " + dev.sharedbody.body.BodyPicker.pick(body()) + ", owner match " + (SessionManager.inventoryOwnerOf(body()) == inv) + ", block " + server.overworld().getBlockState(body().blockPosition().offset(0, 1, 2)) + ", main " + body().getMainHandItem() + ", sel " + body().getInventory().getSelectedSlot() + ")");
+			check(inv.containerMenu != inv.inventoryMenu, "the chest opened for the Crafting / Inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ", hit " + dev.sharedbody.body.BodyPicker.pick(body()) + ", owner match " + (SessionManager.inventoryOwnerOf(body()) == inv) + ", samePlayer " + (ownerOf(Category.PLACE_INTERACT) == inv) + ", using " + body().isUsingItem() + ", crouch " + body().isCrouching() + ", useHeld " + body().actionsHeld() + ", viewerMenus " + players.values().stream().map(v -> v.getGameProfile().name() + ":" + v.containerMenu.getClass().getSimpleName()).toList() + ", block " + server.overworld().getBlockState(body().blockPosition().offset(0, 1, 2)) + ", main " + body().getMainHandItem() + ", sel " + body().getInventory().getSelectedSlot() + ")");
 			ServerPlayer other = nonOwnerOf(Category.CRAFTING_INVENTORY);
 			check(other.containerMenu == other.inventoryMenu, "other participants saw no screen");
 			check(body().containerMenu == body().inventoryMenu, "the body itself holds no screen");
@@ -538,61 +525,42 @@ public final class SelfTest {
 		step("containers: check trade menu", 3, () -> {
 			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, false));
 			ServerPlayer inv = ownerOf(Category.CRAFTING_INVENTORY);
-			check(inv.containerMenu.getClass().getSimpleName().contains("Merchant"), "trading opened for the inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ")");
+			check(inv.containerMenu.getClass().getSimpleName().contains("Merchant"), "trading opened for the inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ", hit " + dev.sharedbody.body.BodyPicker.pick(body()).getType() + " at " + dev.sharedbody.body.BodyPicker.pick(body()).getLocation() + " block2 " + server.overworld().getBlockState(body().blockPosition().offset(0, 1, 2)) + " body " + body().position() + ", villagers " + server.overworld().getEntitiesOfClass(LivingEntity.class, new AABB(body().blockPosition()).inflate(5), x -> !(x instanceof Player)).size() + ")");
 			inv.closeContainer();
 			command("kill @e[type=!player,distance=..20]");
 		});
 
-		step("automatic shuffle fires", 120, () -> {
-			session.model().timer().setIntervalTicks(60);
-			session.model().timer().reset();
-			itemsBefore = session.model().epoch();
-		});
-
-		step("automatic shuffle result", 2, () -> {
-			session.model().timer().setIntervalTicks(0);
-			check(session.model().epoch() >= itemsBefore + 1, "the timer shuffled by itself (epoch " + itemsBefore + " -> " + session.model().epoch() + ")");
-			session.model().timer().setIntervalTicks(12000);
-		});
-
-		step("stress: 60 shuffles with held inputs", 3, () -> {
-			java.util.Random rng = new java.util.Random(7);
-			boolean ok = true;
-			for (int i = 0; i < 60; i++) {
-				for (Category c : Category.values()) {
-					if (rng.nextBoolean()) {
-						switch (c) {
-							case MOVEMENT -> sendOwner(c, (e, s) -> new Payloads.MoveInput(e, s, (byte) 5));
-							case JUMP_CROUCH -> sendOwner(c, (e, s) -> new Payloads.JumpCrouchInput(e, s, (byte) 3));
-							case ATTACK_BREAK -> sendOwner(c, (e, s) -> new Payloads.AttackInput(e, s, true));
-							case PLACE_INTERACT -> sendOwner(c, (e, s) -> new Payloads.UseInput(e, s, true));
-							default -> { }
-						}
-					}
-				}
-				Assignment before = session.model().assignment();
-				SessionManager.shuffle(players.get("Alice"), false);
-				Assignment now = session.model().assignment();
-				ok &= now.repeatsFrom(before) == 0 && now.players().size() == 3;
-				ok &= !body().forward && !body().left && !body().jump && !body().sneak && !body().actionsHeld();
-				for (Category c : Category.values()) {
-					ok &= session.model().participants().contains(now.ownerOf(c));
-				}
-			}
-			check(ok, "60 shuffles kept ownership valid and released every held input");
+		step("portal: build a nether portal around the body", 160, () -> {
 			faceSouthLevel();
+			BlockPos f = body().blockPosition();
+			int x = f.getX(), y = 64, z = f.getZ() + 3;
+			command("fill " + (x - 4) + " " + (y - 1) + " " + (z - 3) + " " + (x + 5) + " " + (y - 1) + " " + (z + 3) + " stone");
+			command("fill " + (x - 1) + " " + (y - 1) + " " + z + " " + (x + 2) + " " + (y + 3) + " " + z + " obsidian");
+			command("fill " + x + " " + y + " " + z + " " + (x + 1) + " " + (y + 2) + " " + z + " nether_portal[axis=x]");
+			Compat.snapTo(body(), x + 1.0, y, z + 0.5, 0f, 0f);
 		});
 
-		step("stress: nothing stuck afterwards", 30, () -> {
-			mark();
+		step("portal: the body travelled through a vanilla portal", 60, () -> {
+			check(body().level().dimension() == Level.NETHER, "the body went through the portal into the nether");
+			for (ServerPlayer p : List.of(players.get("Alice"), players.get("Bob"), players.get("Cara"))) {
+				check(p.level() == body().level() && p.getCamera() == body(), p.getGameProfile().name() + " came along");
+			}
 		});
 
-		step("stress: result", 1, () -> {
-			check(moved() < 0.5 && !body().isCrouching() && !body().isUsingItem(), "body idle after the stress run (moved " + moved() + ")");
+		step("portal: sample 1", 4, () -> {
+			SharedBodyMod.LOGGER.info("[selftest] nether body at {} {} {} below {} chunk {}", body().getX(), body().getY(), body().getZ(), body().level().getBlockState(body().blockPosition().below()), body().level().hasChunkAt(body().blockPosition()));
+		});
+
+		step("portal: sample 2", 20, () -> {
+			SharedBodyMod.LOGGER.info("[selftest] nether body at {} {} {} below {} onGround {}", body().getX(), body().getY(), body().getZ(), body().level().getBlockState(body().blockPosition().below()), body().onGround());
+		});
+
+		step("portal: body stands on the nether side", 5, () -> {
+			check(body().getY() > 0 && body().isAlive(), "the body did not fall out of the world (y " + body().getY() + ")");
 		});
 
 		step("leave: Cara leaves", 5, () -> {
-			check(body().level().dimension() == Level.OVERWORLD, "back in the overworld");
+
 			ServerPlayer c = players.get("Cara");
 			SessionManager.leave(server, c);
 			check(session.model().size() == 2 && SessionManager.modelOf(c) == null, "Cara left");

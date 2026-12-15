@@ -39,6 +39,11 @@ public final class BodyPlayer extends ServerPlayer {
 		this.sneak = sneak;
 	}
 
+	/** True while attack or use is held or a block is being mined. For tests. */
+	public boolean actionsHeld() {
+		return actions.attackHeld || actions.useHeld;
+	}
+
 	public void setAttackHeld(boolean held) {
 		actions.setAttack(held);
 	}

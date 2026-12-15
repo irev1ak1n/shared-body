@@ -503,6 +503,94 @@ public final class SelfTest {
 			Compat.teleport(body(), server.overworld(), spawnX + 0.5, groundY, spawnZ + 0.5, 0f, 0f);
 		});
 
+		step("containers: wait for chunks after the nether trip", 100, () -> {
+			check(body().level().dimension() == Level.OVERWORLD, "body is back in the overworld");
+		});
+
+		step("containers: body opens a chest, owner sees it", 10, () -> {
+			faceSouthLevel();
+			body().getInventory().setSelectedSlot(8);
+			BlockPos f = body().blockPosition();
+			command("setblock " + f.getX() + " " + (f.getY() + 1) + " " + (f.getZ() + 2) + " chest");
+			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, true));
+		});
+
+		step("containers: check chest menu", 3, () -> {
+			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, false));
+			ServerPlayer inv = ownerOf(Category.CRAFTING_INVENTORY);
+			check(inv.containerMenu != inv.inventoryMenu, "the chest opened for the Crafting / Inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ", hit " + dev.sharedbody.body.BodyPicker.pick(body()) + ", owner match " + (SessionManager.inventoryOwnerOf(body()) == inv) + ", block " + server.overworld().getBlockState(body().blockPosition().offset(0, 1, 2)) + ", main " + body().getMainHandItem() + ", sel " + body().getInventory().getSelectedSlot() + ")");
+			ServerPlayer other = nonOwnerOf(Category.CRAFTING_INVENTORY);
+			check(other.containerMenu == other.inventoryMenu, "other participants saw no screen");
+			check(body().containerMenu == body().inventoryMenu, "the body itself holds no screen");
+			check(SessionManager.shuffle(players.get("Alice"), false) == null, "shuffle with a chest open");
+			check(inv.containerMenu == inv.inventoryMenu, "shuffle closed the open chest");
+			BlockPos f = body().blockPosition();
+			command("setblock " + f.getX() + " " + (f.getY() + 1) + " " + (f.getZ() + 2) + " air");
+			faceSouthLevel();
+		});
+
+		step("containers: villager trade screen", 10, () -> {
+			BlockPos f = body().blockPosition();
+			command("summon villager " + (f.getX() + 0.5) + " " + f.getY() + " " + (f.getZ() + 2.5) + " {NoAI:1b,VillagerData:{profession:\"minecraft:librarian\",level:2,type:\"minecraft:plains\"}}");
+			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, true));
+		});
+
+		step("containers: check trade menu", 3, () -> {
+			sendOwner(Category.PLACE_INTERACT, (e, s) -> new Payloads.UseInput(e, s, false));
+			ServerPlayer inv = ownerOf(Category.CRAFTING_INVENTORY);
+			check(inv.containerMenu.getClass().getSimpleName().contains("Merchant"), "trading opened for the inventory owner (" + inv.containerMenu.getClass().getSimpleName() + ")");
+			inv.closeContainer();
+			command("kill @e[type=!player,distance=..20]");
+		});
+
+		step("automatic shuffle fires", 120, () -> {
+			session.model().timer().setIntervalTicks(60);
+			session.model().timer().reset();
+			itemsBefore = session.model().epoch();
+		});
+
+		step("automatic shuffle result", 2, () -> {
+			session.model().timer().setIntervalTicks(0);
+			check(session.model().epoch() >= itemsBefore + 1, "the timer shuffled by itself (epoch " + itemsBefore + " -> " + session.model().epoch() + ")");
+			session.model().timer().setIntervalTicks(12000);
+		});
+
+		step("stress: 60 shuffles with held inputs", 3, () -> {
+			java.util.Random rng = new java.util.Random(7);
+			boolean ok = true;
+			for (int i = 0; i < 60; i++) {
+				for (Category c : Category.values()) {
+					if (rng.nextBoolean()) {
+						switch (c) {
+							case MOVEMENT -> sendOwner(c, (e, s) -> new Payloads.MoveInput(e, s, (byte) 5));
+							case JUMP_CROUCH -> sendOwner(c, (e, s) -> new Payloads.JumpCrouchInput(e, s, (byte) 3));
+							case ATTACK_BREAK -> sendOwner(c, (e, s) -> new Payloads.AttackInput(e, s, true));
+							case PLACE_INTERACT -> sendOwner(c, (e, s) -> new Payloads.UseInput(e, s, true));
+							default -> { }
+						}
+					}
+				}
+				Assignment before = session.model().assignment();
+				SessionManager.shuffle(players.get("Alice"), false);
+				Assignment now = session.model().assignment();
+				ok &= now.repeatsFrom(before) == 0 && now.players().size() == 3;
+				ok &= !body().forward && !body().left && !body().jump && !body().sneak && !body().actionsHeld();
+				for (Category c : Category.values()) {
+					ok &= session.model().participants().contains(now.ownerOf(c));
+				}
+			}
+			check(ok, "60 shuffles kept ownership valid and released every held input");
+			faceSouthLevel();
+		});
+
+		step("stress: nothing stuck afterwards", 30, () -> {
+			mark();
+		});
+
+		step("stress: result", 1, () -> {
+			check(moved() < 0.5 && !body().isCrouching() && !body().isUsingItem(), "body idle after the stress run (moved " + moved() + ")");
+		});
+
 		step("leave: Cara leaves", 5, () -> {
 			check(body().level().dimension() == Level.OVERWORLD, "back in the overworld");
 			ServerPlayer c = players.get("Cara");

@@ -1,6 +1,7 @@
 package dev.sharedbody.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.sharedbody.SharedBodyMod;
 import dev.sharedbody.core.Category;
 import dev.sharedbody.net.Payloads;
 import java.util.UUID;
@@ -59,7 +60,7 @@ public final class SharedBodyClient implements ClientModInitializer {
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(SharedBodyClient::tick);
 		HudRenderer.register();
-		DevAutoConnect.install();
+		loadDevTools();
 	}
 
 	private static void resetHeldState() {
@@ -203,6 +204,21 @@ public final class SharedBodyClient implements ClientModInitializer {
 			int dir = pendingScroll > 0 ? 1 : -1;
 			pendingScroll -= dir;
 			ClientPlayNetworking.send(new Payloads.HotbarInput(ClientState.epoch(), ++seq, Payloads.HotbarInput.SCROLL, dir));
+		}
+	}
+
+	/** The auto-connect helper is left out of the release jar, so it is looked up by name. */
+	private static void loadDevTools() {
+		if (System.getProperty("sharedbody.autoconnect") == null) {
+			return;
+		}
+		try {
+			Class<?> type = Class.forName("dev.sharedbody.client.DevAutoConnect");
+			var install = type.getDeclaredMethod("install");
+			install.setAccessible(true);
+			install.invoke(null);
+		} catch (ReflectiveOperationException e) {
+			SharedBodyMod.LOGGER.error("Could not start the auto-connect helper", e);
 		}
 	}
 }

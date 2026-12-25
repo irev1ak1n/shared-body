@@ -31,3 +31,14 @@ processResources {
 java {
 	withSourcesJar()
 }
+
+// The test harness is only for development runs, never for players.
+def devOnly = ['dev/sharedbody/dev/**', 'dev/sharedbody/client/DevAutoConnect*.class']
+
+tasks.named('jar') {
+	exclude devOnly
+}
+
+tasks.named('sourcesJar') {
+	exclude 'dev/sharedbody/dev/**', 'dev/sharedbody/client/DevAutoConnect.java'
+}
